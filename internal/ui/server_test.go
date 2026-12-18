@@ -164,6 +164,49 @@ func TestSecurityControls(t *testing.T) {
 	if rec.Code != http.StatusRequestEntityTooLarge {
 		t.Errorf("oversized upload: got %d want 413", rec.Code)
 	}
+
+	// 12. GET /api/info requires auth and returns configured version
+	srv.SetVersion("v9.9.9-test")
+	req = httptest.NewRequest(http.MethodGet, "/api/info", nil)
+	req.Host = srv.Addr()
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Errorf("unauthenticated /api/info: got %d want 403", rec.Code)
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/api/info", nil)
+	req.Host = srv.Addr()
+	req.Header.Set(tokenHeader, srv.Token())
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "v9.9.9-test") {
+		t.Errorf("authorized /api/info failed: code=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	// 13. POST /api/quit requires auth and clears in-memory file bytes
+	req = httptest.NewRequest(http.MethodPost, "/api/quit", nil)
+	req.Host = srv.Addr()
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Errorf("unauthenticated /api/quit: got %d want 403", rec.Code)
+	}
+
+	req = httptest.NewRequest(http.MethodPost, "/api/quit", nil)
+	req.Host = srv.Addr()
+	req.Header.Set(tokenHeader, srv.Token())
+	req.Header.Set("Origin", "http://"+srv.Addr())
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Errorf("authorized /api/quit failed: code=%d", rec.Code)
+	}
+	srv.mu.RLock()
+	if len(srv.lastBytes) != 0 {
+		t.Errorf("expected lastBytes cleared on quit, got %d bytes", len(srv.lastBytes))
+	}
+	srv.mu.RUnlock()
 }
 
 func TestStaticAssetsNoXSSOrInlineCode(t *testing.T) {

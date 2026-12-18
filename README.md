@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.jpg" alt="Dissect logo" width="520">
+</p>
+
 # Dissect
 
 [![CI](https://github.com/AugustyaSingh/Dissect/actions/workflows/ci.yml/badge.svg)](https://github.com/AugustyaSingh/Dissect/actions/workflows/ci.yml)
@@ -140,6 +144,18 @@ scripts/             Windows Send To installer
 docs/                TERMS.md and PRIVACY.md
 .github/             SECURITY.md and CI/release workflow
 testdata/hello/      benign sample source
+```
+
+### Verify downloaded release checksums
+
+```powershell
+# Windows (compare against SHA256SUMS.txt from the Release page)
+Get-FileHash .\dissect-app-windows-amd64.exe -Algorithm SHA256
+```
+
+```bash
+# Linux / macOS
+sha256sum -c SHA256SUMS.txt
 ```
 
 ## Legal & Policies
