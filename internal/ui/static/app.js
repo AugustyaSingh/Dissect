@@ -243,6 +243,8 @@
       ["Runtime", Array.isArray(rep.runtimes) ? rep.runtimes.join(", ") : ""],
       ["Packers", Array.isArray(rep.packers) ? rep.packers.join(", ") : ""],
       ["Security Dir", isPE ? (hdr.has_security_dir ? (hdr.is_signed ? "verified" : "present (unverified)") : "none") : ""],
+      ["Signer", hdr.signer_subject ? hdr.signer_subject + (hdr.is_signed ? "" : " (unverified)") + (hdr.signer_not_after ? ", exp " + hdr.signer_not_after : "") : ""],
+      ["Issuer", hdr.signer_issuer || ""],
     ];
     for (const [k, v] of rows) {
       if (!v) continue;

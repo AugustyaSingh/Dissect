@@ -65,6 +65,9 @@ type HeaderInfo struct {
 	OverlaySize      uint64    `json:"overlay_size,omitempty"`
 	HasSecurityDir   bool      `json:"has_security_dir,omitempty"`
 	IsSigned         bool      `json:"is_signed,omitempty"` // true only when cryptographically verified
+	SignerSubject    string    `json:"signer_subject,omitempty"`
+	SignerIssuer     string    `json:"signer_issuer,omitempty"`
+	SignerNotAfter   string    `json:"signer_not_after,omitempty"`
 }
 
 type Section struct {

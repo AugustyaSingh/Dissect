@@ -50,6 +50,13 @@ func RenderText(w io.Writer, rep *model.Report, color bool) {
 	if len(rep.Runtimes) > 0 {
 		fmt.Fprintf(w, "RUNTIME   %s\n", strings.Join(rep.Runtimes, ", "))
 	}
+	if rep.Header.SignerSubject != "" {
+		exp := ""
+		if rep.Header.SignerNotAfter != "" {
+			exp = ", exp " + rep.Header.SignerNotAfter
+		}
+		fmt.Fprintf(w, "SIGNER    %s (unverified%s)\n", rep.Header.SignerSubject, exp)
+	}
 	if len(rep.Packers) > 0 {
 		fmt.Fprintf(w, "PACKER    %s\n", strings.Join(rep.Packers, ", "))
 	}

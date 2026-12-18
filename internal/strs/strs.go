@@ -151,6 +151,10 @@ func Classify(s string) string {
 			}
 		}
 	case reDomain.MatchString(s):
+		// Skip Go/C type identifiers like "*godebugs.Info" or "pkg.Type".
+		if strings.HasPrefix(s, "*") || strings.Contains(s, "godebugs.") {
+			return ""
+		}
 		return "domain"
 	case reHex.MatchString(s):
 		return "hex"

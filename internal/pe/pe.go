@@ -305,6 +305,7 @@ func Parse(data []byte, rep *model.Report) error {
 		secSize := uint64(dirs[dirSecurity].Size)
 		if secOff <= uint64(len(data)) && secSize <= uint64(len(data))-secOff {
 			hi.HasSecurityDir = true
+			hi.SignerSubject, hi.SignerIssuer, hi.SignerNotAfter = extractSignerMetadata(data, secOff, secSize)
 		} else {
 			rep.Findings = append(rep.Findings, model.Finding{
 				ID:       "pe-security-dir-oob",

@@ -1,5 +1,8 @@
 # Dissect
 
+[![CI](https://github.com/AugustyaSingh/Dissect-/actions/workflows/ci.yml/badge.svg)](https://github.com/AugustyaSingh/Dissect-/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/AugustyaSingh/Dissect-)](https://github.com/AugustyaSingh/Dissect-/releases)
+
 Static malware triage engine and local desktop-style web UI written in Go. Never executes samples, works offline by default, and ships with zero bundled API keys.
 
 ## Supported formats
@@ -145,6 +148,13 @@ testdata/hello/      benign sample source
 - [Terms of Use](docs/TERMS.md)
 - [Privacy Policy](docs/PRIVACY.md)
 - [Security Policy](.github/SECURITY.md)
+
+### Code Signing Policy
+
+- Prebuilt release binaries are currently **unsigned** (Windows SmartScreen may show an "unrecognized app" prompt; click **More info -> Run anyway**, or verify against `SHA256SUMS.txt` using `Get-FileHash`).
+- Release artifacts are built directly from this public repository via GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+- Release approval and repository maintenance: `@AugustyaSingh`.
+- See [`docs/PRIVACY.md`](docs/PRIVACY.md) for privacy details (zero telemetry, zero file uploads).
 
 *Note: These documents follow standard open-source conventions and are not formal legal advice.*
 

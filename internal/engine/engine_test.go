@@ -43,6 +43,7 @@ func TestStringsClassify(t *testing.T) {
 		`            version="6.0.0.0"`:                                "",
 		`j:\&`:                                                         "",
 		`: :$:(:,:0:4:8:<:@:D:H:L:P:T:X:\:`:                            "",
+		`*godebugs.Info`:                                               "",
 		`C:\Windows\System32\cmd.exe`:                                  "path",
 		"U29tZUxvbmc3QmFzZTY0RW5jb2RlZFN0cmluZ1dpdGhEaWdpdHMxMjM0NTY=": "base64",
 	}
