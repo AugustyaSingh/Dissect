@@ -23,8 +23,8 @@ All formats also run **extension vs. magic-byte mismatch detection** (`T1036.008
 
 ```powershell
 # Build CLI and standalone desktop app into bin/
-go build -ldflags="-s -w -X main.version=v0.1.0" -o bin\dissect.exe ./cmd/dissect
-go build -ldflags="-s -w -H=windowsgui -X main.version=v0.1.0" -o bin\dissect-app.exe ./cmd/dissect
+go build -ldflags="-s -w -X main.version=v0.2.1" -o bin\dissect.exe ./cmd/dissect
+go build -ldflags="-s -w -H=windowsgui -X main.version=v0.2.1" -o bin\dissect-app.exe ./cmd/dissect
 
 # Hardened local web UI (double-click launch-ui.cmd or bin\dissect-app.exe)
 .\bin\dissect-app.exe

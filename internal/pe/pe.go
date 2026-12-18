@@ -66,6 +66,7 @@ var standardSections = map[string]bool{
 	".pdata": true, ".xdata": true, ".tls": true, ".didat": true,
 	".debug": true, ".CRT": true, ".gfids": true, ".giats": true,
 	".00cfg": true, ".sxdata": true, "fothk": true,
+	".fptable": true, "CPADinfo": true, "_RDATA": true,
 }
 
 type FileHeader struct {

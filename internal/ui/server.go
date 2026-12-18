@@ -38,6 +38,7 @@ const (
 type Server struct {
 	addr        string
 	token       string
+	version     string
 	engineOpts  engine.Options
 	historyPath string
 	intelClient *intel.Client
@@ -46,6 +47,12 @@ type Server struct {
 	mu          sync.RWMutex
 	lastBytes   []byte
 	lastName    string
+}
+
+func (s *Server) SetVersion(v string) {
+	if v != "" {
+		s.version = v
+	}
 }
 
 func NewServer(addr, token string, opts engine.Options, historyPath string) (*Server, error) {
@@ -86,6 +93,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/history", s.handleHistory)
 	mux.HandleFunc("/api/intel", s.handleIntel)
 	mux.HandleFunc("/api/hex", s.handleHex)
+	mux.HandleFunc("/api/info", s.handleInfo)
 	mux.HandleFunc("/api/quit", s.handleQuit)
 	return s.securityMiddleware(mux)
 }
@@ -494,6 +502,21 @@ func (s *Server) handleHex(w http.ResponseWriter, r *http.Request) {
 		Length: int(end - off),
 		Lines:  lines,
 	})
+}
+
+func (s *Server) handleInfo(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	v := s.version
+	if v == "" {
+		v = "dev"
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	_ = json.NewEncoder(w).Encode(struct {
+		Version string `json:"version"`
+	}{Version: v})
 }
 
 func (s *Server) handleQuit(w http.ResponseWriter, r *http.Request) {

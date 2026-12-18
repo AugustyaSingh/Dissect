@@ -531,6 +531,7 @@ func cmdUI(args []string) error {
 	if err != nil {
 		return err
 	}
+	srv.SetVersion(version)
 	return srv.ListenAndServeOptions(flags["no-open"] != "true")
 }
 

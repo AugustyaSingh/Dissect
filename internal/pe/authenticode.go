@@ -54,12 +54,31 @@ func extractSignerMetadata(data []byte, secOff, secSize uint64) (subject, issuer
 		return "", "", ""
 	}
 
-	// Prefer the first non-CA leaf certificate (code-signing cert).
+	// Prefer the non-CA leaf certificate with CodeSigning EKU (avoids picking
+	// the RFC 3161 Timestamp Responder cert, which often appears first).
 	leaf := certs[0]
+	foundCodeSign := false
 	for _, c := range certs {
-		if !c.IsCA {
-			leaf = c
+		if c.IsCA {
+			continue
+		}
+		for _, eku := range c.ExtKeyUsage {
+			if eku == x509.ExtKeyUsageCodeSigning {
+				leaf = c
+				foundCodeSign = true
+				break
+			}
+		}
+		if foundCodeSign {
 			break
+		}
+	}
+	if !foundCodeSign {
+		for _, c := range certs {
+			if !c.IsCA && !isTimestampCert(c) {
+				leaf = c
+				break
+			}
 		}
 	}
 
@@ -75,4 +94,13 @@ func extractSignerMetadata(data []byte, secOff, secSize uint64) (subject, issuer
 		notAfter = leaf.NotAfter.UTC().Format("2006-01-02")
 	}
 	return subject, issuer, notAfter
+}
+
+func isTimestampCert(c *x509.Certificate) bool {
+	for _, eku := range c.ExtKeyUsage {
+		if eku == x509.ExtKeyUsageTimeStamping {
+			return true
+		}
+	}
+	return false
 }

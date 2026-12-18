@@ -716,5 +716,21 @@
     }
   }
 
+  async function loadInfo() {
+    const elVer = $("about-version");
+    if (!elVer) return;
+    try {
+      const resp = await fetch("/api/info", { credentials: "same-origin" });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data.version) {
+        elVer.textContent = "Dissect " + data.version + " (static heuristic triage engine; local 127.0.0.1 only)";
+      }
+    } catch (_) {
+      // Keep default label
+    }
+  }
+
+  loadInfo();
   loadRecentPreview();
 })();

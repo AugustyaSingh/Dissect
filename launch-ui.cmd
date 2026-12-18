@@ -10,6 +10,6 @@ if exist "bin\dissect.exe" (
     exit /b 0
 )
 echo Built binaries not found in bin\.
-echo Build with: go build -ldflags="-s -w -H=windowsgui -X main.version=v0.1.0" -o bin\dissect-app.exe ./cmd/dissect
+echo Build with: go build -ldflags="-s -w -H=windowsgui -X main.version=dev" -o bin\dissect-app.exe ./cmd/dissect
 pause
 exit /b 1

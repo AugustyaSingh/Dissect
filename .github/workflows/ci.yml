@@ -15,6 +15,11 @@ jobs:
         with:
           go-version: "1.27"
       - run: go vet ./...
+      - name: Build benign PE32, PE64, and ELF64 test samples
+        run: |
+          GOOS=windows GOARCH=amd64 go build -o testdata/sample_win_amd64.exe ./testdata/hello
+          GOOS=windows GOARCH=386   go build -o testdata/sample_win_386.exe ./testdata/hello
+          GOOS=linux   GOARCH=amd64 go build -o testdata/sample_linux_amd64.elf ./testdata/hello
       - run: go test -race -v ./...
 
   release:
