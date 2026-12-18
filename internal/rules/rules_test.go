@@ -1,20 +1,23 @@
 package rules
 
-import (
-	"bytes"
-	"os"
-	"path/filepath"
-	"testing"
-)
+import "testing"
 
-func TestRulesFileMatchesEmbedded(t *testing.T) {
-	extPath := filepath.Join("..", "..", "rules", "default.yml")
-	ext, err := os.ReadFile(extPath)
+func TestLoadDefaultValid(t *testing.T) {
+	rs, err := LoadDefault()
 	if err != nil {
-		t.Fatalf("read %s: %v", extPath, err)
+		t.Fatalf("LoadDefault: %v", err)
 	}
-	if !bytes.Equal(bytes.ReplaceAll(ext, []byte("\r\n"), []byte("\n")),
-		bytes.ReplaceAll(defaultRulesYAML, []byte("\r\n"), []byte("\n"))) {
-		t.Fatalf("rules/default.yml drifted from embedded internal/rules/default.yml")
+	if len(rs) < 8 {
+		t.Fatalf("expected >=8 default rules, got %d", len(rs))
+	}
+	seen := make(map[string]bool, len(rs))
+	for _, r := range rs {
+		if r.ID == "" || r.Title == "" {
+			t.Errorf("rule missing id or title: %+v", r)
+		}
+		if seen[r.ID] {
+			t.Errorf("duplicate rule id %q", r.ID)
+		}
+		seen[r.ID] = true
 	}
 }

@@ -1,7 +1,6 @@
 package rules
 
 import (
-	_ "embed"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -9,10 +8,10 @@ import (
 	"strings"
 
 	"dissect/internal/model"
+	rulesdata "dissect/rules"
 )
 
-//go:embed default.yml
-var defaultRulesYAML []byte
+var defaultRulesYAML = rulesdata.DefaultYAML
 
 type MatchCond struct {
 	ImportsAll          []string
