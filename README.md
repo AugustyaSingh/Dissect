@@ -1,7 +1,7 @@
 # Dissect
 
-[![CI](https://github.com/AugustyaSingh/Dissect-/actions/workflows/ci.yml/badge.svg)](https://github.com/AugustyaSingh/Dissect-/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/AugustyaSingh/Dissect-)](https://github.com/AugustyaSingh/Dissect-/releases)
+[![CI](https://github.com/AugustyaSingh/Dissect/actions/workflows/ci.yml/badge.svg)](https://github.com/AugustyaSingh/Dissect/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/AugustyaSingh/Dissect)](https://github.com/AugustyaSingh/Dissect/releases)
 
 Static malware triage engine and local desktop-style web UI written in Go. Never executes samples, works offline by default, and ships with zero bundled API keys.
 
