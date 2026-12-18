@@ -1,0 +1,22 @@
+# Built binaries
+bin/
+dist/
+/dissect.exe
+/dissect-app.exe
+/dissect
+*.exe
+*.exe~
+*.elf
+*.dll
+*.sys
+
+# Generated testdata binaries (keep testdata/hello/main.go)
+testdata/*.exe
+testdata/*.elf
+testdata/*.bin
+
+# Local generated wrappers & scan outputs
+scripts/dissect-sendto.cmd
+*.dissect.json
+history.jsonl
+intel_cache.json

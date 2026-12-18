@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+      - run: go vet ./...
+      - run: go test -race -v ./...
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+      - name: Cross-compile release binaries
+        run: |
+          mkdir -p dist
+          VER="${GITHUB_REF_NAME}"
+          GOOS=windows GOARCH=amd64 go build -ldflags="-s -w -X main.version=${VER}" -o dist/dissect-windows-amd64.exe ./cmd/dissect
+          GOOS=windows GOARCH=amd64 go build -ldflags="-s -w -H=windowsgui -X main.version=${VER}" -o dist/dissect-app-windows-amd64.exe ./cmd/dissect
+          GOOS=linux   GOARCH=amd64 go build -ldflags="-s -w -X main.version=${VER}" -o dist/dissect-linux-amd64 ./cmd/dissect
+          GOOS=darwin  GOARCH=arm64 go build -ldflags="-s -w -X main.version=${VER}" -o dist/dissect-darwin-arm64 ./cmd/dissect
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*

@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dissect - Static Binary Triage</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="menubar" role="toolbar" aria-label="Main toolbar">
+    <span class="app-title">Dissect</span>
+    <span class="sep"></span>
+    <label class="tool-btn">
+      Open File...
+      <input type="file" id="file-input" hidden>
+    </label>
+    <button type="button" class="tool-btn" id="btn-export">Export JSON</button>
+    <button type="button" class="tool-btn" id="btn-wsb">Export .wsb</button>
+    <button type="button" class="tool-btn" id="btn-intel">Check Hash (BYO Key)</button>
+    <span class="sep"></span>
+    <a id="vt-link" class="tool-btn hidden" target="_blank" rel="noopener noreferrer">VirusTotal</a>
+    <a id="mb-link" class="tool-btn hidden" target="_blank" rel="noopener noreferrer">MalwareBazaar</a>
+    <a id="ha-link" class="tool-btn hidden" target="_blank" rel="noopener noreferrer">Hybrid Analysis</a>
+    <span class="spacer"></span>
+    <button type="button" class="tab active" data-tab="scan">Analysis</button>
+    <button type="button" class="tab" data-tab="history">History</button>
+    <button type="button" class="tab" data-tab="about">About</button>
+    <span class="sep"></span>
+    <button type="button" class="tool-btn" id="btn-quit" title="Stop backend and release memory">Quit</button>
+  </div>
+
+  <div id="error-box" class="error-box hidden" role="alert"></div>
+
+  <main class="workspace">
+    <section id="view-scan">
+      <div id="dropzone" class="dropstrip" tabindex="0">
+        Drop a file anywhere here (PE, ELF, MSI/OLE, ZIP/DOCX/APK, PDF, LNK, script; max 256 MB) or click Open File. Local only, never executed, never uploaded.
+      </div>
+
+      <div id="empty-state">
+        <div class="top-split">
+          <div class="pane">
+            <div class="pane-title">Supported File Types</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Format</th><th>Extensions</th><th>Inspected</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>PE32 / PE32+</td><td>.exe .dll .sys</td><td>Headers, sections, entropy, imports, exports, TLS, x86/x64 disasm, IAT &amp; string xrefs</td></tr>
+                  <tr><td>ELF32 / ELF64</td><td>.elf .so (Linux)</td><td>Headers, sections, entropy, dynamic symbols, RWX checks</td></tr>
+                  <tr><td>OLE / CFB</td><td>.msi .doc .xls .ppt</td><td>Streams, entropy, VBA macros, embedded PE, Ole10Native</td></tr>
+                  <tr><td>ZIP / Archive</td><td>.zip .docx .jar .apk</td><td>Entries, nested file scan (depth 2), macros, double extensions, Zip Slip</td></tr>
+                  <tr><td>PDF</td><td>.pdf</td><td>Objects, pages, /Launch, /JavaScript, /OpenAction, /EmbeddedFile</td></tr>
+                  <tr><td>Shortcut</td><td>.lnk</td><td>Target, args, working dir, icon spoofing, LOLBins</td></tr>
+                  <tr><td>Scripts</td><td>.ps1 .bat .vbs .js .hta</td><td>Static rules, Base64/UTF-16LE -enc decode, IOC extraction</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="pane">
+            <div class="pane-title">Quick Guide &amp; Limits</div>
+            <div class="pane-body">
+              <dl class="kv kv-wide">
+                <dt>How to use</dt>
+                <dd>Drag any file onto this window or click <strong>Open File...</strong> in the toolbar.</dd>
+                <dt>Size limit</dt>
+                <dd><strong>256 MB</strong> max per file in the UI (120s timeout). Use CLI <code>dissect.exe scan &lt;file&gt;</code> for larger files.</dd>
+                <dt>Archive caps</dt>
+                <dd>ZIP: 512 entries, 4 MB/entry, 32 MB total decompressed. Nested scan: depth 2, 16 files, 16 MB total.</dd>
+                <dt>Interactive</dt>
+                <dd>Hover/click the <strong>Size / Entropy Map</strong> to highlight rows. Click any section or finding offset to jump in the <strong>Hex Inspector</strong>.</dd>
+                <dt>External Intel</dt>
+                <dd>Offline by default. VirusTotal, MalwareBazaar, and Hybrid Analysis buttons use only your SHA-256 hash. Never uploads files.</dd>
+                <dt>Not Antivirus</dt>
+                <dd>Heuristic static triage only. CLEAN does not guarantee safety; HIGH RISK does not prove malware. Signatures are not verified yet.</dd>
+                <dt>Warranty</dt>
+                <dd>Provided "AS IS" under the MIT License, no warranty or liability. See the <strong>About</strong> tab and docs/TERMS.md / docs/PRIVACY.md.</dd>
+                <dt>Exit</dt>
+                <dd>Click <strong>Quit</strong> in the toolbar to free loaded file memory and stop the local backend cleanly.</dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+
+        <div class="pane">
+          <div class="pane-title">Recent Scans</div>
+          <div class="table-wrap compact">
+            <table>
+              <thead>
+                <tr><th>Time</th><th>Verdict</th><th>Score</th><th>Format</th><th>File</th><th>SHA-256</th></tr>
+              </thead>
+              <tbody id="recent-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="report" class="hidden">
+        <div class="summary-bar">
+          <div class="summary-left">
+            <strong id="ov-file"></strong>
+            <span id="ov-meta" class="muted"></span>
+          </div>
+          <div class="summary-right">
+            <span id="ov-verdict" class="verdict-tag"></span>
+            <span id="ov-score" class="score-text"></span>
+          </div>
+        </div>
+
+        <div id="intel-box" class="intel-strip hidden"></div>
+
+        <div class="top-split">
+          <div class="pane props-pane">
+            <div class="pane-title">Properties</div>
+            <div class="pane-body">
+              <dl class="kv" id="ov-kv"></dl>
+            </div>
+          </div>
+
+          <div class="pane map-pane">
+            <div class="pane-title">
+              <span>Size / Entropy Map</span>
+              <span class="legend">
+                <span class="lg lg-low"></span>0-4
+                <span class="lg lg-code"></span>4-6.5
+                <span class="lg lg-mid"></span>6.5-7.2
+                <span class="lg lg-high"></span>7.2+ / anomaly
+              </span>
+            </div>
+            <div class="map-wrap">
+              <canvas id="treemap" width="760" height="170"></canvas>
+            </div>
+            <div id="map-hover" class="map-hover">Hover a block to inspect size and entropy; click to locate in table.</div>
+          </div>
+        </div>
+
+        <div class="pane" id="findings-card">
+          <div class="pane-title">Findings (<span id="findings-count">0</span>)</div>
+          <div class="table-wrap compact">
+            <div id="findings-list"></div>
+          </div>
+        </div>
+
+        <div class="pane hidden" id="decoded-card">
+          <div class="pane-title">Decoded Payloads (<span id="decoded-count">0</span>)</div>
+          <div class="table-wrap compact">
+            <table>
+              <thead>
+                <tr><th>Kind</th><th>Source</th><th>Decoded Text</th></tr>
+              </thead>
+              <tbody id="decoded-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="pane hidden" id="children-card">
+          <div class="pane-title">Nested Files Analyzed (<span id="children-count">0</span>)</div>
+          <div class="table-wrap compact">
+            <table>
+              <thead>
+                <tr><th>Path</th><th>Format</th><th>Verdict</th><th>Score</th><th>Size</th><th>Top Findings</th></tr>
+              </thead>
+              <tbody id="children-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="pane" id="sections-card">
+          <div class="pane-title" id="sections-title">Sections (0)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Perms</th>
+                  <th>Entropy</th>
+                  <th>Raw Size</th>
+                  <th>Virtual Size</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody id="sections-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="pane" id="disasm-card">
+          <div class="pane-title">Entry-Point Disassembly (<span id="disasm-count">0</span>)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>VA</th><th>Bytes</th><th>Instruction</th><th>Annotation</th></tr>
+              </thead>
+              <tbody id="disasm-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="pane" id="hex-card">
+          <div class="pane-title">
+            <span>Hex Inspector <span id="hex-meta" class="muted"></span></span>
+            <span class="filters">
+              <button type="button" class="tool-btn" id="hex-prev">&lt; Prev</button>
+              <input type="search" id="hex-offset" placeholder="0x0">
+              <button type="button" class="tool-btn" id="hex-go">Go</button>
+              <button type="button" class="tool-btn" id="hex-next">Next &gt;</button>
+            </span>
+          </div>
+          <div class="table-wrap compact">
+            <table>
+              <thead>
+                <tr><th>Offset</th><th>Hex Bytes</th><th>ASCII</th></tr>
+              </thead>
+              <tbody id="hex-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bottom-split">
+          <div class="pane" id="imports-card">
+            <div class="pane-title">
+              <span>Imports (<span id="imports-count">0</span>)</span>
+              <input type="search" id="imports-filter" placeholder="Filter...">
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Library</th><th>Function</th></tr>
+                </thead>
+                <tbody id="imports-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="pane" id="strings-card">
+            <div class="pane-title">
+              <span>Strings (<span id="strings-count">0</span>)</span>
+              <span class="filters">
+                <select id="strings-cat">
+                  <option value="iocs">IOCs only</option>
+                  <option value="all">All</option>
+                  <option value="url">url</option>
+                  <option value="ipv4">ipv4</option>
+                  <option value="domain">domain</option>
+                  <option value="regkey">regkey</option>
+                  <option value="path">path</option>
+                  <option value="cmd">cmd</option>
+                  <option value="base64">base64</option>
+                  <option value="hex">hex</option>
+                  <option value="crypto">crypto</option>
+                  <option value="ransom">ransom</option>
+                </select>
+                <input type="search" id="strings-filter" placeholder="Filter...">
+              </span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Offset</th><th>Type</th><th>Value</th></tr>
+                </thead>
+                <tbody id="strings-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-history" class="hidden">
+      <div class="pane">
+        <div class="pane-title">Shared-Hash Clusters</div>
+        <div class="pane-body" id="clusters-list"></div>
+      </div>
+      <div class="pane">
+        <div class="pane-title">Recent Scans</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Time</th><th>Verdict</th><th>Score</th><th>Format</th><th>File</th><th>SHA-256</th></tr>
+            </thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-about" class="hidden">
+      <div class="pane">
+        <div class="pane-title">About Dissect &amp; Terms</div>
+        <div class="pane-body">
+          <dl class="kv kv-wide">
+            <dt>Version</dt>
+            <dd>Dissect v0.1.0 (static heuristic triage engine; local 127.0.0.1 only)</dd>
+            <dt>Supported</dt>
+            <dd>PE32/PE32+ (.exe, .dll, .sys), ELF32/ELF64, OLE/CFB (.msi, .doc, .xls, .ppt), ZIP/OOXML/JAR/APK, PDF, Windows .lnk, Scripts (.ps1, .bat, .cmd, .vbs, .js, .hta, .sh, .py)</dd>
+            <dt>Limits</dt>
+            <dd>Web UI max 256 MB per file (120s timeout; use CLI dissect.exe scan for larger files). ZIP max 512 entries / 4 MB per entry / 32 MB total decompressed. Nested scan depth 2 (16 files, 16 MB total). Max 20,000 strings, 50/500 disasm instructions, 10 decoded payloads (8 KB each).</dd>
+            <dt>Privacy</dt>
+            <dd>Offline by default. Zero telemetry, zero accounts, zero file uploads, zero bundled API keys. Only local session cookie (HttpOnly, SameSite=Strict) on 127.0.0.1. Scan history and optional intel cache stay in %LOCALAPPDATA%\dissect.</dd>
+            <dt>External Intel</dt>
+            <dd>VirusTotal, MalwareBazaar, and Hybrid Analysis buttons only open or query your SHA-256 hash. To enable inline results, set your own free VT_API_KEY (and optional MB_AUTH_KEY) environment variable before launching.</dd>
+            <dt>Signatures</dt>
+            <dd>PE "Security Dir" presence does NOT verify an Authenticode certificate or publisher trust.</dd>
+            <dt>Not Antivirus</dt>
+            <dd>Scores and verdicts (CLEAN, LOW, SUSPICIOUS, HIGH RISK) are heuristic indicators only. CLEAN does NOT guarantee a file is safe; HIGH RISK does NOT prove a file is malicious. Do not rely on Dissect for life-safety or critical systems.</dd>
+            <dt>Sandboxing</dt>
+            <dd>Dissect never executes samples. Export .wsb generates an offline read-only Windows Sandbox template (networking and clipboard disabled, no auto-exec). Verify isolation settings before opening untrusted files in any VM.</dd>
+            <dt>Liability</dt>
+            <dd>Provided "AS IS" under the MIT License, without warranty or liability of any kind. Authorized, lawful use only. See LICENSE, docs/TERMS.md, docs/PRIVACY.md, and .github/SECURITY.md in the repository.</dd>
+            <dt>Exiting</dt>
+            <dd>Click Quit in the toolbar to release loaded file memory and stop the local backend process cleanly.</dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <span id="status">Ready</span>
+    <span class="sep"></span>
+    <span>127.0.0.1 (token-authenticated)</span>
+    <span class="spacer"></span>
+    <span>Heuristic static triage only (not AV) | Max 256 MB | Provided AS IS, no warranty</span>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
